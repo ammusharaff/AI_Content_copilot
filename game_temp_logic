@@ -1426,11 +1426,27 @@ export default class Adv_islandGame extends GameRunner {
 	spawnMathNumber() {
 		const { state } = this;
 		// Hard guard: never spawn if one is already active
-		if (state.mathNums.length > 0) return;
+		
+		// Spacing check: ensure minimum distance from last number
+		if (state.mathNums.length > 0) {
+			const lastNum = state.mathNums[state.mathNums.length - 1];
+			const spawnX = this.width;
+			if (spawnX - lastNum.x < NUMBER_SPACING_PX) {
+				return; // Too close, skip spawning
+			}
+		}
 		const newEvenNumbers = new EvenNumbers(this.spriteImageData);
 		newEvenNumbers.speed = state.settings.cactiSpeed;
 		newEvenNumbers.x = this.width;
-		newEvenNumbers.y = this.groundLevel - 350;
+		
+		// Use multiple Y lanes instead of fixed position
+		const yLanes = [
+			this.groundLevel - 280,
+			this.groundLevel - 330,
+			this.groundLevel - 380,
+			this.groundLevel - 430
+		];
+		newEvenNumbers.y = randItem(yLanes);
 		const forceAnswer = this.mathNoAnswerCount >= 3;
 		let value;
 		if (forceAnswer || randInteger(1, 100) <= 35) {
@@ -1930,7 +1946,7 @@ export default class Adv_islandGame extends GameRunner {
 			this.groundLevel - 370,
 			this.groundLevel - 400,
 		];
-		newBird.y = this.groundLevel - 350;
+			newBird.y = randItem(Heights);
 		// console.log(newBird.y);
 		// birdheight=newBird.y;
 		oddNum.push(newBird);
@@ -2092,7 +2108,7 @@ export default class Adv_islandGame extends GameRunner {
 			this.groundLevel - 370,
 			this.groundLevel - 400,
 		];
-		newEvenNumbers.y = this.groundLevel - 350;
+			newEvenNumbers.y = randItem(coinsY);
 		// console.log(newCoin.y);
 		evenNum.push(newEvenNumbers);
 		coinspassed++;
