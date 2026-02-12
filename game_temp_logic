@@ -1,0 +1,2738 @@
+import {
+	moveProgressAsset,
+	playSound,
+	playbg,
+	songstop,
+	updateprogressbar,
+} from "../../CommonFiles/sounds.js";
+import sprites from "../sprites.js";
+import Actor from "./actors/Actor.js";
+import Adv_Island from "./actors/Adv_Island.js";
+import Alien from "./actors/Alien.js";
+import Cactus from "./actors/Cactus.js";
+import Coins from "./actors/Coins.js";
+import Dragon from "./actors/Dragon.js";
+import EvenNumbers from "./actors/EvenNumbers.js";
+import OddNumbers from "./actors/OddNumbers.js";
+import Shapes from "./actors/Shapes.js";
+import Spacefire from "./actors/Spacefire.js";
+import Bullets from "./actors/bullets.js";
+import fireEffect from "./actors/fireeffect.js";
+import Heart from "./actors/heart.js";
+import Laser from "./actors/laser.js";
+const dinoPath =
+	" https://03kxlnoxqc.execute-api.ap-south-1.amazonaws.com/beta/relive_app/dino";
+
+import {
+	createAndStartTimer,
+	getminuteandsec,
+} from "../../CommonFiles/utils.js";
+import { CalibrationConstant } from "./constantsOfCalibration.js";
+// const AudioContext = window.AudioContext || window.webkitAudioContext
+// const audioContext = new AudioContext();
+let AssetPath;
+assets.getDirectory().then((path) => {
+	AssetPath = path;
+});
+const gamecanvasBGColour = ["#0C1324", "#ff0000"];
+let gamecanvasBGColourId = 0;
+const onHitScreenFlashNoOfFrame = CalibrationConstant.onHitScreenFlashNoOfFrame;
+let onHitScreenFlashNoOfFrameCounter = 0;
+const maxFPS = 60;
+function safeParse(value, fallback) {
+	try {
+		if (value === null || value === undefined) return fallback;
+		if (value === "undefined" || value === "null" || value === "") return fallback;
+		return JSON.parse(value);
+	} catch {
+		return fallback;
+	}
+}
+const isTimeSet = safeParse(sessionStorage.isTimeSet, false);
+const timing = parseFloat(sessionStorage.gameTime, 10);
+const Lifes = parseInt(sessionStorage.gameLifes, 10);
+const lifeBar = document.getElementById("life-bar");
+const mathSetting = sessionStorage.getItem("math");
+const mathMode = true;
+const mathOnly = true;
+const NUMBER_SPACING_PX = 360;
+const numberSprites = Array.from({ length: 20 }, (_, i) => `WSNumber${i + 1}`);
+let coinspassed = 0;
+// var shapes =["Star","Square","circle","traingle","Diamond"];
+const c = 0;
+const RandomNumber = 1;
+const flag = false;
+const cognitive_values = [0, 0, 0, 0, 0, 0];
+// var AxeShoot = 0;
+let Boost = false;
+// const video = document.getElementById('myVideo');
+// video.playbackRate = CalibrationConstant.kvideoplaybackRate;
+// video.addEventListener('ended', function () {
+//   video.currentTime = 0;
+// });
+const combo_element = document.getElementById("ComboScore");
+combo_element.style.visibility = "hidden";
+const CollectedCoins = document.getElementById("no_ofCoins");
+// var bgsource
+let combo = 1;
+let drawRandom = 1;
+let drawRandom2 = 1;
+let oldcombo = 1;
+let randomColorRGBAforL4;
+let randomColorRGBA;
+let gamelevel = 0; // will be modified
+// var combo_arr=[ 2,6,14,30,62, 126,254,510,1022];
+const combo_arr = ini_comboarray(10);
+const difficulty_level = safeParse(sessionStorage.difficultyLevel, 1);
+const Level = safeParse(sessionStorage.songId, 1);
+let sucessful_cactus = true; // as the cactus passes the Adv_island it keeps on detecting itjust to identify it once this variable is kept false till the castus instance is removed
+let sucessful_bird = true;
+let lastmanuverID = 0;
+let backgroundspeed;
+let miss_count_change_check = 110;
+let no_of_sucessful_manuver = 0;
+let no_of_obstacle_passed = 0;
+let streak;
+let coinstaken = 0;
+const coin_height = getHollowSquareHeight();
+// var randomLane;
+let k = 0;
+let shouldDrawcoin = false;
+const shouldDrawNumbers = false;
+const CoinOrNum = false;
+sessionStorage.setItem("gamePlayed", false);
+let calculatedfps = 0;
+const isDrawBirdOrFire = 1;
+let NoOfJumps = 0;
+let NoOfDucks = 0;
+let sucessfulJump = 0;
+let sucessfulDuck = 0;
+let missedJumps = 0;
+let missedDuck = 0;
+let maxCombo = 0;
+let heartstaken = 0;
+const heartspassed = 0;
+const CaloriesBurnt = 0;
+let Bgshapes = [];
+let coinCounterForGap = 0;
+const scoreIncreaseInterval = CalibrationConstant.ScoreIncreseInterval;
+let updatescore;
+const selectfrom2 = generateRandomNumber(2);
+let Stages = generateRandomNumber(4); //Call immediately
+let Stages2only = 1;
+let background = generateRandomNumber(18);
+const colors = {
+	red: [255, 0, 0, 255],
+	green: [0, 255, 0, 255],
+	blue: [0, 0, 255, 255],
+	pink: [255, 0, 255, 255],
+};
+await new Promise((resolve) =>
+	setTimeout(
+		resolve,
+		setInterval(() => {
+			Stages = generateRandomNumber(4);
+			Stages2only = generateRandomNumber(2);
+			background = generateRandomNumber(18);
+		}, 25000),
+	),
+);
+// sessionStorage.setItem("Level", Stages);
+
+// await new Promise((resolve) =>
+//   setTimeout(
+//     resolve,
+//     setInterval(function () {
+//       background = generateRandomNumber(18);
+//     }, 25000)
+//   )
+// );
+// setInterval(function(){shouldDrawcoin=true;k=0;},5000);
+//this is for focus calculation
+let tempVariableForFocusCal = 0;
+let tempVariableForFocusCalMaxVal = 0;
+let FocusCalIntervalId;
+let FocusCheckVariablepreviousValue = 0;
+let FocusCheckVariable = 0;
+
+function updateInstructionText(level, stage) {
+	const el = document.getElementById("moveback");
+	if (!el) return;
+	let text = "";
+	if (level === 1) {
+		text = "Collect '1' Number Only";
+	} else if (level === 2) {
+		text = stage === 1 ? "Collect 'Odd' Numbers Only" : "Collect 'Even' Numbers Only";
+	} else if (level === 3) {
+		text = "Collect 'Multiple of 3' Numbers Only";
+	} else if (level === 4) {
+		text = stage === 1 ? "Collect 'Green' Color Only" : "Collect 'Star' Shape Only";
+	} else if (level === 5) {
+		text = "Collect 'Pink Color' Shapes Only";
+	} else if (level === 6) {
+		if (stage === 1) text = "Collect Multiple of 5 in 'Pink Stars' Only";
+		else if (stage === 2) text = "Collect Multiple of 5 in 'Green Squares' Only";
+		else if (stage === 3) text = "Collect Multiple of 5 in 'Blue Triangles' Only";
+		else if (stage === 4) text = "Collect Multiple of 5 in 'Red Diamonds' Only";
+	} else if (level === 7) {
+		text = stage === 1
+			? "Collect Even Numbers in 'Diamond' Shapes Only"
+			: "Collect Odd Numbers in 'Diamond' Shapes Only";
+	} else if (level === 8) {
+		text = "Collect 'Number 9' in Star Shape";
+	} else if (level === 9) {
+		text = "Collect Any Number with Green Square";
+	} else if (level === 10) {
+		text = stage === 1
+			? "Collect Multiples of 2 (Any Color Shape)"
+			: "Collect Any Number with Triangle Shapes";
+	}
+	if (text) {
+		el.style.visibility = "visible";
+		el.textContent = text;
+		setTimeout(() => {
+			el.style.visibility = "hidden";
+		}, 5000);
+	}
+}
+
+function numberToSprite(n) {
+	const clamped = Math.max(1, Math.min(20, n));
+	return numberSprites[clamped - 1];
+}
+
+function createMathQuestion() {
+	const ops = ["+", "-", "*"];
+	let op = randItem(ops);
+	let a = randInteger(1, 10);
+	let b = randInteger(1, 10);
+	let answer = 0;
+	for (let i = 0; i < 20; i++) {
+		op = randItem(ops);
+		a = randInteger(1, 10);
+		b = randInteger(1, 10);
+		if (op === "+") {
+			answer = a + b;
+		} else if (op === "-") {
+			// ensure no negative answers
+			b = randInteger(1, a);
+			answer = a - b;
+		} else {
+			answer = a * b;
+		}
+		if (answer >= 1 && answer <= 20) break;
+	}
+	if (answer < 1) answer = 1;
+	if (answer > 20) answer = 20;
+	return { text: `${a} ${op} ${b} = ?`, answer };
+}
+
+function isBasicHit(player, actor) {
+	if (!player || !actor) return false;
+	if (player.x >= actor.rightX || actor.x >= player.rightX) return false;
+	if (player.y >= actor.bottomY || actor.y >= player.bottomY) return false;
+	return true;
+}
+
+function getLastNumberX(state) {
+	const candidates = [];
+	if (state.mathNums?.length) candidates.push(state.mathNums[state.mathNums.length - 1]);
+	if (state.evenNum?.length) candidates.push(state.evenNum[state.evenNum.length - 1]);
+	if (state.oddNum?.length) candidates.push(state.oddNum[state.oddNum.length - 1]);
+	if (!candidates.length) return null;
+	return Math.max(...candidates.map((c) => c.x));
+}
+
+import {
+	GoToScoreBoard,
+	getImageData,
+	goToDashboard,
+	loadFont,
+	loadImage,
+	randBoolean,
+	randInteger,
+	randItem,
+} from "../../CommonFiles/utils.js";
+import GameRunner from "./GameRunner.js";
+// var statuselement = document.getElementById("status");
+export default class Adv_islandGame extends GameRunner {
+	constructor(width, height) {
+		super();
+		this.mathQuestion = mathMode ? createMathQuestion() : null;
+		this.mathSpawnTimerMs = 0;
+		this.mathNextSpawnInMs = randInteger(1000, 3000);
+		this.mathNoAnswerCount = 0;
+		this.mathQuestionShown = false;
+		this.hybridSpawnTimerMs = 0;
+		this.hybridNextSpawnInMs = randInteger(1200, 2200);
+		// var lenlist = [120, 100, 80, 60];
+		const klenlist = CalibrationConstant.klenlist;
+		const lenlist = klenlist.map((element) => Math.ceil(element * 100));
+		const len = lenlist[difficulty_level - 1];
+		const no_of_obstacle = 500;
+		const obstacle = [];
+		for (let i = 0; i < no_of_obstacle; i++) {
+			obstacle[i] = randInteger(1, 2);
+		}
+		// var fin1=getobstacle(len,obstacle)
+
+		const programmedObstacle_ini = getobstacle(len, obstacle);
+
+		const no_of_coin = 20;
+		const no_of_heart = 5;
+		backgroundspeed = Math.ceil(
+			(1 / this.targetFrameRate) * CalibrationConstant.kbgSpeed,
+		);
+		this.programmedObstacle = insertCoinAndHeart(
+			no_of_heart,
+			no_of_coin,
+			programmedObstacle_ini,
+		);
+		// console.log(this.programmedObstacle.length)
+		this.coininput = findAllConsecutiveZeros(this.programmedObstacle, len - 5);
+		for (let i = 0; i < this.coininput.length; i++) {
+			this.coininput[i] += randInteger(10, len / 2);
+		}
+
+		// console.dir(programmedObstacle_ini, {'maxArrayLength': null})
+		// console.dir(this.programmedObstacle, {'maxArrayLength': null})
+		this.NoOfJumps = 0;
+		this.NoOfDucks = 0;
+		this.miss_count = 0;
+		this.attention_false = 0;
+		this.attention_true = 0;
+		this.streak = 0;
+		this.streak_counter = 0;
+		this.streak_full_counter = 0;
+		console.log(Lifes, isTimeSet);
+		if (isTimeSet && !Number.isNaN(Lifes)) {
+			this.life = Lifes;
+			this.LifePerHeart = 1;
+		} else {
+			this.life = 5;
+			this.LifePerHeart = 4;
+		}
+		// document.getElementByI.d("life").textContent = ((this.life + 1) + '').padStart(1, '0');
+		// document.getElementById("life").style.display === "none";
+		this.IsGameCompleted = false;
+		this.lifeframe = 0;
+		this.count = 0;
+		this.no_of_game = 0;
+		this.width = null;
+		this.height = null;
+		this.canvas = this.createCanvas(width, height);
+		this.canvasCtx = this.canvas.getContext("2d");
+
+		// this.canvas2 = this.createCanvas2(width, height);
+		// this.canvas2Ctx = this.canvas2.getContext("2d");
+
+		this.spriteImage = null;
+		this.spriteImageData = null;
+		this.jumpTiming = [];
+		this.duckTiming = [];
+		this.gamestart = new Date().getTime();
+		this.gameend = 0;
+		this.mediapipeShouldRun = true;
+		this.forjumpdetect = false;
+		FocusCalIntervalId = setInterval(checkIncrement, 5000);
+		this.cognitive_parameter = {
+			gameName: sessionStorage.getItem("gameName"),
+			accuracy: 0,
+			attention: 0,
+			// decision_making: 0,
+			focus_parameter: 0,
+			workingMemory: 0,
+			navigation: 0,
+		};
+
+		/*
+		 * units
+		 * fpa: frames per action
+		 * ppf: pixels per frame
+		 * px: pixels
+		 */
+		// var deviceMaxFramerate = this.maxFrameRate * 0.9;
+		calculatedfps = this.targetFrameRate;
+		this.defaultSettings = {
+			bgSpeed: (1 / calculatedfps) * CalibrationConstant.kbgSpeed, // ppf
+			NumSpeed: CalibrationConstant.kbirdSpeed, // ppf
+			coinSpeed: (1 / calculatedfps) * CalibrationConstant.kbgSpeed, // ppf
+			cactiSpeed: (1 / calculatedfps) * CalibrationConstant.kcactiSpeed,
+			obstacals2Speed: CalibrationConstant.kobstacals2Speed,
+			birdSpawnRate: 80,
+			dragonSpawnRate: 80,
+			framesPerrun: CalibrationConstant.kframesPerrun,
+			birdWingsRate: 18, // fpa
+			dragonWingsRate: 18, // fpa
+			Adv_islandjumpRate: CalibrationConstant.kAdv_islandjumpRate,
+			Adv_islandRunRateMax: CalibrationConstant.kAdv_islandRunRateMax,
+			cactiSpawnRate: 80, // fpa
+			fireAniSpeed: CalibrationConstant.kfireAniSpeed,
+			fireSpawnRate: 90, // fpa
+			alienAniSpeed: CalibrationConstant.kalienAniSpeed,
+			alienSpawnRate: 90, // fpa
+			bulletsSpeed: CalibrationConstant.kbulletsSpeed, // ppf
+			bulletsSpawnRate: 10, // fpa
+			laserSpeed: CalibrationConstant.klaserSpeed, // ppf
+			laserSpawnRate: 10, // fpa
+			// cloudSpawnRate: 300, // fpa
+			flageSpeed: 3, // ppf
+			obstacals2SpwanRate: 90, //obstacals2 added
+			leftLaneSpwanRate: 400,
+			leftLaneSpeed: 6,
+			Adv_islandGravity: CalibrationConstant.kAdv_islandGravity, // ppf
+			Adv_islandGroundOffset: CalibrationConstant.kAdv_islandGroundOffset, // px
+			Adv_islandLegsRate: CalibrationConstant.kAdv_islandLegsRate, // fpa
+			Adv_islanddethrate: CalibrationConstant.kAdv_islanddethrate,
+			Adv_islandLift: CalibrationConstant.kAdv_islandLift, // ppf
+			scoreBlinkRate: 20, // fpa not in use
+			scoreIncreaseRate: calculatedfps * CalibrationConstant.kscoreIncreaseRate, // fpa use wisely
+		};
+
+		this.state = {
+			settings: { ...this.defaultSettings },
+			oddNum: [],
+			evenNum: [],
+			mathNums: [],
+			dragon: [],
+			cacti: [],
+			shape: [],
+			fire: [],
+			alien: [],
+			bullets: [],
+			laser: [],
+			flag: [],
+			fireeffect: [],
+			obstacals2: [],
+			leftLane: [],
+			coins: [],
+			hearts: [],
+			Adv_island: null,
+			gameOver: false,
+			groundX: 0,
+			groundY: 0,
+			isRunning: false,
+			level: 0,
+			instructionLevel: 0,
+			songid: 0,
+			gameTime: 0,
+			score: {
+				blinkFrames: 0,
+				blinks: 0,
+				isBlinking: false,
+				value: 0,
+			},
+		};
+		if (mathMode) {
+			// ensure non-zero speeds for math-only mode
+			this.updateSettings(60);
+			if (!this.state.settings.cactiSpeed || this.state.settings.cactiSpeed === 0) {
+				this.state.settings.cactiSpeed = (1 / 60) * CalibrationConstant.kcactiSpeed;
+			}
+		}
+	}
+	updateSettings(maxFPS) {
+		const updatedSettings = {
+			...this.defaultSettings,
+			bgSpeed: (1 / 60) * CalibrationConstant.kbgSpeed,
+			cactiSpeed: (1 / 60) * CalibrationConstant.kcactiSpeed,
+			coinSpeed: (1 / 60) * CalibrationConstant.kbgSpeed,
+			// birdWingsRate: maxFPS * CalibrationConstant.kbirdWingsRate,
+			// cloudSpawnRate: maxFPS * CalibrationConstant.kcloudSpawnRate,
+			// dinoGravity:
+			//   (1 / maxFPS) * (1 / maxFPS) * CalibrationConstant.kdinoGravity,
+			// dinoLegsRate: maxFPS / CalibrationConstant.kdinoLegsRate,
+			// dinoLift: Math.sqrt(
+			//   2 *
+			//     (1 / maxFPS) *
+			//     (1 / maxFPS) *
+			//     CalibrationConstant.kdinoGravity *
+			//     CalibrationConstant.jumpheight
+			// ), //(1 / calculatedfps) * CalibrationConstant.kdinoLift, // ppf
+			// // dinoLift: (1 / maxFPS) * CalibrationConstant.kdinoLift,
+			//   scoreIncreaseRate: maxFPS * CalibrationConstant.kscoreIncreaseRate, // fpa use wisely
+		};
+
+		this.state.settings = updatedSettings;
+		// console.log(this.state.settings.dinoGravity)
+		// console.log((1 / maxFPS) * (1 / maxFPS) * CalibrationConstant.kdinoGravity)
+		// this.state.dino.gravity = this.state.settings.dinoGravity;
+	}
+	// ref for canvas pixel density:
+	// https://developer.mozilla.org/en-US/docs/Web/API/Window/devicePixelRatio#correcting_resolution_in_a_%3Ccanvas%3E
+
+	createCanvas(width, height) {
+		const canvas = document.getElementById("gameCanvas");
+		// canvas.style.zIndex = '3';
+		const ctx = canvas.getContext("2d");
+
+		ctx.beginPath();
+		// ctx.fillStyle = "#ffffff"
+		ctx.fillRect(0, 0, 2000, 2000); // background
+		ctx.stroke();
+		const scale = window.devicePixelRatio;
+		this.width = width;
+		this.height = height;
+		canvas.style.width = `${width}px`;
+		canvas.style.height = `${height}px`;
+		canvas.width = Math.floor(width * scale);
+		canvas.height = Math.floor(height * scale);
+		ctx.scale(scale, scale);
+		return canvas;
+	}
+
+	async preload() {
+		const { settings } = this.state;
+		const [spriteImage, font] = await Promise.all([
+			assets
+				.getDirectory()
+				.then((assetsPath) =>
+					loadImage(`${assetsPath}/CommonAssets/sprite_Sheet.png`),
+				),
+		]);
+		this.spriteImage = spriteImage;
+		this.spriteImageData = getImageData(spriteImage);
+		const Adv_island = new Adv_Island(this.spriteImageData);
+
+		Adv_island.legsRate = settings.Adv_islandLegsRate;
+		Adv_island.dethRate = settings.Adv_islanddethrate;
+		Adv_island.lift = settings.Adv_islandLift;
+		Adv_island.gravity = settings.Adv_islandGravity;
+		Adv_island.jumpRate = settings.Adv_islandjumpRate;
+		Adv_island.RunRateMax = settings.Adv_islandRunRateMax;
+		Adv_island.x = 300;
+		Adv_island.baseY = this.height * 0.85;
+		// console.log(Adv_island.baseY);
+		this.state.Adv_island = Adv_island;
+		this.state.groundY = this.height - sprites.ground.h;
+		this.coinheight = [
+			this.height -
+				sprites.Adv_islandDuckLeg4.h / 2 -
+				settings.Adv_islandGroundOffset,
+			this.height -
+				OddNumbers.maxBirdHeight -
+				OddNumbers.wingSpriteYShift -
+				sprites.Adv_islandDuckLeg4.h -
+				settings.Adv_islandGroundOffset,
+		];
+	}
+	async onFrame() {
+		const { settings } = this.state;
+		if (mathMode && !this.state.isRunning) {
+			this.state.isRunning = true;
+		}
+		if (this.forjumpdetect !== this.state.isRunning) {
+			const d = new Date();
+			this.gamestart = d.getTime();
+			sessionStorage.setItem("gamePlayed", true);
+			if (!mathMode) {
+				updatescore = setInterval(() => {
+					state.score.value += 1 * combo;
+					this.updateScore();
+					if (isTimeSet) {
+						state.gameTime -= 1;
+					}
+				}, scoreIncreaseInterval);
+			}
+			playbg(0, this);
+			moveProgressAsset();
+			createAndStartTimer(
+				'"Poppins", sans-serif',
+				"absolute",
+				"top",
+				"13vh",
+				"right",
+				"2vw",
+				"self-end",
+				"5vh",
+				"#ffff",
+			);
+			this.forjumpdetect = this.state.isRunning;
+		}
+		if (this.count < 100) {
+			const { Adv_island } = this.state;
+			settings.Adv_islandLegsRate = this.frameRate / 10;
+			Adv_island.legsRate = settings.Adv_islandLegsRate;
+			settings.Adv_islandRunRateMax = this.frameRate / 10;
+			Adv_island.Adv_islandRunRateMax = settings.Adv_islandRunRateMax;
+		}
+		this.count++;
+		// c += 0.1;
+		this.streak_counter++;
+		this.streak_full_counter++;
+
+		const { state } = this;
+		this.drawBackground();
+		// this.drawFPS();
+		this.drawGround();
+		this.drawAdv_island();
+		this.drawScore();
+		if (mathMode) {
+			this.drawMathMode();
+			if (mathOnly) return;
+		}
+		if (state.isRunning) {
+			if (this.count < this.programmedObstacle.length) {
+				const excludedColor = "green";
+				randomColorRGBAforL4 = getRandomColorRGBA(colors, excludedColor, true);
+				randomColorRGBA = getRandomColorRGBA(colors, excludedColor, false);
+				this.drawItemProgress();
+				if (this.programmedObstacle[this.count] === 1) {
+					if (drawRandom === 1) {
+						this.drawCollectible();
+						if (Level === 4 && Stages2only === 1) {
+							Bgshapes = ["circle"];
+							this.drawShapeNow(1, colors.green, Bgshapes);
+							state.shape[0].ChangeColor();
+						} else if (Level === 5) {
+							Bgshapes = ["Star", "Square", "circle", "traingle", "Diamond"];
+							this.drawShapeNow(1, colors.pink, Bgshapes);
+							state.shape[0].ChangeColor();
+						} else if (Level === 6) {
+							if (Stages === 1) {
+								Bgshapes = ["Star"];
+								this.drawShapeNow(1, colors.pink, Bgshapes);
+								state.shape[0].ChangeColor();
+							} else if (Stages === 2) {
+								Bgshapes = ["Square"];
+								this.drawShapeNow(1, colors.green, Bgshapes);
+								state.shape[0].ChangeColor();
+							} else if (Stages === 3) {
+								Bgshapes = ["traingle"];
+								this.drawShapeNow(1, colors.blue, Bgshapes);
+								state.shape[0].ChangeColor();
+							} else if (Stages === 4) {
+								Bgshapes = ["Diamond"];
+								this.drawShapeNow(1, colors.red, Bgshapes);
+								state.shape[0].ChangeColor();
+							}
+						} else if (Level === 7) {
+							Bgshapes = ["Diamond"];
+							this.drawShapeNow(1, randomColorRGBA, Bgshapes);
+							state.shape[0].ChangeColor();
+						} else if (Level === 8) {
+							Bgshapes = ["Star"];
+							this.drawShapeNow(1, randomColorRGBA, Bgshapes);
+							state.shape[0].ChangeColor();
+						} else if (Level === 9) {
+							Bgshapes = ["Square"];
+							this.drawShapeNow(1, colors.green, Bgshapes);
+							state.shape[0].ChangeColor();
+						} else if (Level === 10) {
+							if (selectfrom2 === 1) {
+								Bgshapes = ["Star", "Square", "circle", "traingle", "Diamond"];
+								this.drawShapeNow(1, randomColorRGBA, Bgshapes);
+								state.shape[0].ChangeColor();
+							} else if (selectfrom2 === 2) {
+								Bgshapes = ["traingle"];
+								this.drawShapeNow(1, randomColorRGBA, Bgshapes);
+								state.shape[0].ChangeColor();
+							}
+						}
+						drawRandom += 1;
+					} else if (drawRandom === 2) {
+						this.drawObstacals();
+						if (Level === 4 && Stages2only === 1) {
+							Bgshapes = ["circle"];
+							this.drawShapeNow(2, randomColorRGBAforL4, Bgshapes);
+							state.shape[0].ChangeColor();
+						} else if (Level === 5) {
+							Bgshapes = ["Square", "circle", "traingle", "Diamond"];
+							this.drawShapeNow(2, randomColorRGBA, Bgshapes);
+							state.shape[0].ChangeColor();
+						} else if (Level === 6) {
+							if (Stages === 1) {
+								Bgshapes = ["Square", "circle", "traingle", "Diamond"];
+								this.drawShapeNow(2, randomColorRGBA, Bgshapes);
+								state.shape[0].ChangeColor();
+							} else if (Stages === 2) {
+								Bgshapes = ["Star", "circle", "traingle", "Diamond"];
+								this.drawShapeNow(2, randomColorRGBA, Bgshapes);
+								state.shape[0].ChangeColor();
+							} else if (Stages === 3) {
+								Bgshapes = ["Star", "Square", "circle", "Diamond"];
+								this.drawShapeNow(2, randomColorRGBA, Bgshapes);
+								state.shape[0].ChangeColor();
+							} else if (Stages === 4) {
+								Bgshapes = ["Star", "Square", "circle", "traingle"];
+								this.drawShapeNow(2, randomColorRGBA, Bgshapes);
+								state.shape[0].ChangeColor();
+							}
+						} else if (Level === 7) {
+							Bgshapes = ["Diamond"];
+							this.drawShapeNow(2, randomColorRGBA, Bgshapes);
+							state.shape[0].ChangeColor();
+						} else if (Level === 8) {
+							Bgshapes = ["Star"];
+							this.drawShapeNow(2, randomColorRGBA, Bgshapes);
+							state.shape[0].ChangeColor();
+						} else if (Level === 9) {
+							Bgshapes = ["Star", "circle", "traingle", "Diamond"];
+							this.drawShapeNow(2, randomColorRGBAforL4, Bgshapes);
+							state.shape[0].ChangeColor();
+						} else if (Level === 10) {
+							if (selectfrom2 === 1) {
+								Bgshapes = ["Star", "Square", "circle", "traingle", "Diamond"];
+								this.drawShapeNow(2, randomColorRGBA, Bgshapes);
+								state.shape[0].ChangeColor();
+							} else if (selectfrom2 === 2) {
+								Bgshapes = ["Star", "Square", "circle", "traingle", "Diamond"];
+								this.drawShapeNow(2, randomColorRGBA, Bgshapes);
+								state.shape[0].ChangeColor();
+							}
+						}
+						drawRandom += 1;
+					} else if (drawRandom === 3) {
+						this.drawCactiNow();
+						drawRandom = 1;
+					}
+				}
+				if (this.programmedObstacle[this.count] === 2) {
+					if (drawRandom2 === 1) {
+						this.drawDragonNow();
+
+						drawRandom2 += 1;
+					} else if (drawRandom2 === 2) {
+						this.DrawSpacefireNow();
+
+						drawRandom2 += 1;
+					} else if (drawRandom2 === 3) {
+						shouldDrawcoin = true;
+						k = 0;
+					}
+				}
+				if (this.programmedObstacle[this.count] === 5) {
+					this.drawHeartsNow();
+				}
+				if (this.coininput.includes(this.count)) {
+					// shouldDrawNumbers = true;
+					// CoinOrNum = !CoinOrNum;
+					// RandomNumber = Math.floor(Math.random() * 2 + 1); // toggle flag
+					// DrawEnough = true;
+				}
+				// if (CoinOrNum) {
+				// if (shouldDrawNumbers) {
+				//   // console.log(cactiDrawing);
+				//   // console.log(dragonDrawing);
+				//   if (RandomNumber == 1) {
+				//     this.drawCollectible();
+				//   } else if (RandomNumber == 2 ) {
+				//     this.drawObstacals();
+				//   }
+				//   shouldDrawNumbers = false;
+				// }
+				// } else {
+				// }
+				coinCounterForGap += 1;
+				if (
+					shouldDrawcoin &&
+					coinCounterForGap %
+						Math.ceil(CalibrationConstant.coinGap * this.targetFrameRate) ===
+						0
+				) {
+					this.drawCoinsNow(
+						coin_height[k] + this.height - sprites.Adv_islandDuckLeg1.h - 180,
+					);
+					k = k + 1;
+					if (k > coin_height.length) {
+						shouldDrawcoin = false;
+						drawRandom2 = 1;
+					}
+				}
+				this.drawItemPaint();
+				this.LevelChange();
+			} else if (this.count > this.programmedObstacle.length) {
+				this.count = 0;
+			}
+			if (this.state.cacti.length > 0) {
+				if (this.state.cacti[0].x < -10) {
+					if (sucessful_cactus) {
+						if (miss_count_change_check === this.miss_count) {
+							no_of_sucessful_manuver++;
+							if (lastmanuverID === 1) {
+								sucessfulJump++;
+							}
+							if (lastmanuverID === 2) {
+								sucessfulDuck++;
+							}
+							streak++;
+						} else {
+							streak = 0;
+							if (lastmanuverID === 1) {
+								missedJumps++;
+							}
+							if (lastmanuverID === 2) {
+								missedDuck++;
+							}
+						}
+						lastmanuverID = 0;
+						no_of_obstacle_passed++;
+						// console.log(no_of_sucessful_manuver/no_of_obstacle_passed)
+						combo = update_combo_and_level(streak, no_of_obstacle_passed);
+						miss_count_change_check = this.miss_count;
+						sucessful_cactus = false;
+					}
+				}
+			}
+			if (this.state.oddNum.length > 0) {
+				if (this.state.oddNum[0].x < -10) {
+					if (sucessful_bird) {
+						if (miss_count_change_check === this.miss_count) {
+							no_of_sucessful_manuver++;
+							streak++;
+							if (lastmanuverID === 1) {
+								sucessfulJump++;
+							}
+							if (lastmanuverID === 2) {
+								sucessfulDuck++;
+							}
+						} else {
+							streak = 0;
+							if (lastmanuverID === 1) {
+								missedJumps++;
+							}
+							if (lastmanuverID === 2) {
+								missedDuck++;
+							}
+						}
+						lastmanuverID = 0;
+						no_of_obstacle_passed++;
+						// console.log(no_of_sucessful_manuver/no_of_obstacle_passed)
+						combo = update_combo_and_level(streak, no_of_obstacle_passed);
+						miss_count_change_check = this.miss_count;
+						sucessful_bird = false;
+					}
+				}
+			}
+			// if (no_of_sucessful_manuver == 2) {
+			//   DrawEnough = true;
+			// }
+			for (let i = 0; i < state.coins.length; i++) {
+				if (state.Adv_island.hits([state.coins[i]])) {
+					playSound("level-up");
+					state.coins.splice(i, 1);
+					this.state.score.value += 100;
+					coinstaken++;
+					CollectedCoins.textContent = `${coinstaken}x`;
+				}
+			}
+
+			// Define a function to remove both shape and evenNum at a given index
+
+			// Check if the game character hits a shape
+			if (state.Adv_island.hits([state.evenNum[0]])) {
+				this.removeShapeAndEvenNum(0); // Remove the shape and evenNum at index 0
+				playSound("level-up");
+				this.state.score.value += 250;
+				this.updateScore();
+				if (mathMode) {
+					this.mathQuestion = createMathQuestion();
+					const el = document.getElementById("moveback");
+					if (el) {
+						el.style.visibility = "visible";
+						el.textContent = this.mathQuestion.text;
+					}
+				}
+			}
+			try {
+				if (state.cacti[0].sprite === "Stone2") {
+					state.cacti[0].y = this.groundLevel - 170;
+				}
+			} catch (error) {}
+
+			if (laserhit(state.laser[0], state.cacti[0])) {
+				this.LaserHitEffect(state.cacti);
+			}
+			if (laserhit(state.laser[0], state.oddNum[0])) {
+				this.LaserHitEffect(state.oddNum);
+			}
+			if (laserhit(state.laser[0], state.fire[0])) {
+				this.LaserHitEffect(state.fire);
+			}
+
+			if (state.Adv_island.hits([state.hearts[0]])) {
+				playSound("level-up");
+				if (
+					state.hearts[0].sprite === "fruit1" ||
+					state.hearts[0].sprite === "fruit2" ||
+					state.hearts[0].sprite === "fruit3" ||
+					state.hearts[0].sprite === "fruit4"
+				) {
+					this.state.score.value += 100;
+					coinstaken++;
+					CollectedCoins.textContent = coinstaken;
+				} else if (state.hearts[0].sprite === "PowerUp") {
+					applyBoost(state, CalibrationConstant);
+				} else if (state.hearts[0].sprite === "heart") {
+					this.life++;
+					updateLife(this.life);
+					heartstaken++;
+					this.LifePerHeart =
+						isTimeSet === true && !Number.isNaN(Lifes) ? 1 : 4;
+				}
+				state.hearts.splice(0, 1);
+			}
+
+			if (state.Adv_island.hits([state.oddNum[0]])) {
+				state.oddNum[0].hitByAdv_island();
+				state.shape.splice(0, 1);
+				this.drawfireEffect();
+				setTimeout(() => {
+					this.state.fireeffect.splice(0, 1);
+				}, 300);
+				this.increaseDifficulty();
+				if (mathMode) {
+					this.state.score.value = Math.max(0, this.state.score.value - 100);
+					this.updateScore();
+				}
+			}
+
+			if (
+				state.Adv_island.hits([
+					state.cacti[0],
+					state.fire[0],
+					state.dragon[0],
+				]) &&
+				!Boost
+			) {
+				this.drawfireEffect();
+				setTimeout(() => {
+					this.state.fireeffect.splice(0, 1);
+				}, 300);
+
+				playSound("game-over");
+				this.increaseDifficulty();
+				// displayInstruction(this.JumpOrHand)
+				// if (this.lifeframe > 0) {
+				//   this.lifeframe--;
+				// } else
+				if (this.life > 1) {
+					state.Adv_island.dethframes = state.Adv_island.dethRate + 10;
+					state.Adv_island.dethAnimation = 1;
+					this.LifePerHeart--;
+					if (!isTimeSet && Number.isNaN(Lifes)) {
+						if (this.LifePerHeart === 0) {
+							this.life--;
+							this.LifePerHeart = 4;
+						}
+					} else if (isTimeSet && !Number.isNaN(Lifes)) {
+						if (this.LifePerHeart === 0) {
+							this.life--;
+							this.LifePerHeart =
+								isTimeSet === true && !Number.isNaN(Lifes) ? 1 : 4;
+						}
+					}
+					updateLife(this.life);
+					if (this.streak < this.streak_counter) {
+						this.streak = this.streak_counter;
+					}
+					this.streak_counter = 0;
+					this.miss_count++;
+					FocusCheckVariable = this.miss_count;
+					// this.lifeframe = 70;
+				} else {
+					// updateBattery(-1);
+					updateLife(0);
+					state.gameOver = true;
+				}
+			} else {
+				onHitScreenFlashNoOfFrameCounter++;
+			}
+			if (onHitScreenFlashNoOfFrameCounter >= onHitScreenFlashNoOfFrame) {
+				gamecanvasBGColourId = 0;
+			}
+			if (state.gameOver) {
+				this.endGame();
+			} else {
+				this.updateScore();
+			}
+			if (isTimeSet) {
+				if (state.gameTime <= 0) {
+					this.endGame();
+				}
+			}
+			if (maxCombo < combo) {
+				maxCombo = combo;
+			}
+		}
+	}
+
+	onInput(type) {
+		const { state } = this;
+
+		switch (type) {
+			case "jump": {
+				if (state.isRunning) {
+					NoOfJumps++;
+					lastmanuverID = 1;
+					if (state.Adv_island.jump()) {
+						playSound("jump");
+						// setTimeout(function(){state.Adv_island.gravity=4;},100)
+					}
+				} else {
+					this.resetGame();
+					state.Adv_island.jump();
+					playSound("jump");
+					// setTimeout(function(){state.Adv_island.gravity=4;},5)
+					// setTimeout(function(){state.Adv_island.gravity=20;},200)
+				}
+				break;
+			}
+
+			case "duck": {
+				if (state.isRunning) {
+					NoOfDucks++;
+					lastmanuverID = 2;
+					state.Adv_island.duck(true);
+				}
+				break;
+			}
+
+			case "stop-duck": {
+				if (state.isRunning) {
+					state.Adv_island.duck(false);
+
+					// state.Adv_island.gravity=2;
+				}
+				break;
+			}
+
+			case "left": {
+				if (state.isRunning) {
+					state.Adv_island.throwAxe = 1;
+					// state.Adv_island.leftSkid();
+					// if (AxeShoot > 0) {
+					//   this.drawLaser();
+					//   AxeShoot--;
+					// }
+					// this.drawLaser();
+					playSound("jump");
+				}
+				break;
+			}
+
+			case "right": {
+				if (state.isRunning) {
+					// console.log("right click")
+					// if (AxeShoot > 0) {
+					//   this.drawLaser();
+					//   AxeShoot--;
+					// }
+					// this.drawLaser();
+					state.Adv_island.throwAxe = 2;
+					// state.Adv_island.rightSkid();
+					playSound("jump");
+				}
+				break;
+			}
+		}
+	}
+	removeShapeAndEvenNum(index) {
+		this.state.shape.splice(index, 1); // Remove shape at the specified index
+		this.state.evenNum.splice(index, 1); // Remove evenNum at the same index
+		this.state.score.value += 100;
+	}
+	removeShapeAndOddNum(index) {
+		this.state.shape.splice(index, 1);
+		this.state.oddNum[index].hitByAdv_island();
+	}
+	resetGame() {
+		this.count = 0;
+		this.state.Adv_island.reset();
+
+		Object.assign(this.state, {
+			settings: { ...this.defaultSettings },
+			oddNum: [],
+			evenNumNum: [],
+			dragon: [],
+			cacti: [],
+			shape: [],
+			fire: [],
+			alien: [],
+			bullets: [],
+			laser: [],
+			flag: [],
+			obstacals2: [],
+			gameOver: false,
+			isRunning: true,
+			level: 0,
+			gameTime: timing * 60,
+			score: {
+				blinkFrames: 0,
+				blinks: 0,
+				isBlinking: false,
+				value: 0,
+			},
+		});
+		if (isTimeSet && !Number.isNaN(Lifes)) {
+			this.life = Lifes;
+		}
+		this.lifeframe = 0;
+		this.start();
+	}
+
+	skipTutorial() {
+		window.location.href = "../gamepage/game.html";
+	}
+
+	endGame() {
+		clearInterval(updatescore);
+		clearInterval(FocusCalIntervalId);
+		const scoreElement1 = document.getElementById("number");
+		// const score = scor;
+		scoreElement1.textContent = this.state.score.value;
+		sucessfulDuck = no_of_sucessful_manuver - sucessfulJump;
+		setTimeout(() => {
+			//console.log("here");
+			GoToScoreBoard();
+		}, 15000);
+		// bgsource=playbg('bg1',audioContext)
+		// bgsource.stop()
+		if (sessionStorage.gamePlayed !== "true") {
+			if (sessionStorage.gamemode === "multi") {
+				window.location.href = "../squadRoom/squadRoom.html";
+			} else {
+				goToDashboard();
+			}
+		} else {
+			songstop();
+			this.mediapipeShouldRun = false;
+			// this.gameend=performance.now();
+			// bgsource.stop()
+			const d = new Date();
+			this.gameend = d.getTime();
+			sessionStorage.gamePlayedDuration = this.gameend - this.gamestart;
+			const gameend = this.gameend;
+			const gamestart = this.gamestart;
+			if (
+				// true
+				// this.jumpTiming.length > 1 &&
+				// this.duckTiming.length > 1
+				this.gameend - this.gamestart >
+				15000
+			) {
+				const accuracy = formatresult(
+					((no_of_sucessful_manuver + coinstaken) /
+						(no_of_obstacle_passed + coinspassed)) *
+						10,
+				);
+				const focus = formatresult(
+					Math.ceil(
+						(tempVariableForFocusCal / tempVariableForFocusCalMaxVal) * 10,
+					),
+				);
+				const attention = formatresult((coinstaken / coinspassed) * 10);
+				const workingMemory = formatresult((coinstaken / coinspassed) * 10);
+				const coinsMissed = coinspassed - coinstaken;
+				const heartsmissed = heartspassed - heartstaken;
+				const gamePlayedDurationInMinuteAndSeconds = getminuteandsec(
+					sessionStorage.gamePlayedDuration / 1000,
+				);
+			} else {
+				accuracy = 0;
+				attention = 0;
+				focus = 0;
+				workingMemory = 0;
+			}
+			const post_data = {
+				gameName: sessionStorage.gameName,
+				mainScore: this.state.score.value,
+				gameId: this.gamestart.toString(),
+				music: sessionStorage.songId.toString(),
+				gameMode: sessionStorage.Mode.toString(),
+				difficulty: JSON.parse(
+					sessionStorage.getItem("difficultyLevel"),
+				).toString(),
+				feeling: safeParse(sessionStorage.Benefit, 1).toString(),
+				Duration: gamePlayedDurationInMinuteAndSeconds,
+				cognitive_parameter: {
+					accuracy: accuracy,
+					attention: attention,
+					focus_parameter: focus,
+					workingMemory: workingMemory,
+				},
+				biomechanicsParameters: {
+					SuccessfulJump: sucessfulJump,
+					MissedJump: missedJumps,
+					TotalJumps: NoOfJumps,
+					SuccessfulDuck: sucessfulDuck,
+					MissedDuck: missedDuck,
+					TotatlDuck: NoOfDucks,
+				},
+				gameAnalyticsParameters: [
+					{ value: no_of_obstacle_passed, title: "Total Obstacles" },
+					{ value: no_of_sucessful_manuver, title: "Obstacles Tackled" },
+					{ value: this.miss_count, title: "Missed Obstacles" },
+					{ value: maxCombo, title: "Combo" },
+					{ value: coinstaken, title: "Coins Taken" },
+					{ value: coinsMissed, title: "Coins Missed" },
+					{ value: coinspassed, title: "Coins Passed" },
+					{ value: heartspassed, title: "Total Hearts" },
+					{ value: heartstaken, title: "Hearts Taken" },
+					{ value: heartsmissed, title: "Hearts Missed" },
+					{ value: this.state.score.value, title: "Score" },
+					{ value: this.life, title: "Lifes" },
+					{ value: gamePlayedDurationInMinuteAndSeconds, title: "Duration" },
+				],
+			};
+			const profileName = sessionStorage.profileName;
+			const userName = sessionStorage.userName;
+			DB.post2Dynamodb({
+				userName: userName,
+				profileName: profileName,
+				post_data: post_data,
+			});
+			this.streak = 0;
+
+			const iconSprite = sprites.replayIcon;
+			const padding = 15;
+
+			this.gamestart = d.getTime();
+			this.gameend = 0;
+
+			this.paintText(
+				this.state.hearts > 0 ? "LEVEL COMPLETE" : "G A M E  O V E R",
+				this.width / 2,
+				this.height / 2 - padding,
+				{
+					font: "PressStart2P",
+					size: "12px",
+					align: "center",
+					baseline: "bottom",
+					color: "#535353",
+				},
+			);
+
+			// this.paintSprite(
+			//   "replayIcon",
+			//   this.width / 2 - iconSprite.w / 4,
+			//   this.height / 2 - iconSprite.h / 4 + padding
+			// );
+
+			this.no_of_game++;
+			this.state.isRunning = false;
+			this.drawScore();
+			this.stop();
+
+			const delayInMilliseconds = 3000; //1 second
+			const gameoverElement = document.getElementById("gameover_div");
+			const gameoverText = document.getElementById("gameovertxt");
+
+			// below code need to check why hearts values always comming 0
+			// console.log(this.state.hearts.length);
+			gameoverText.innerText =
+				this.IsGameCompleted === true ? "LEVEL COMPLETED" : "GAME OVER";
+			try {
+				if (sessionStorage.gamemode === "multi") {
+					window.location.href =
+						"../multiPlayerEndGame/multiPlayerEndGame.html";
+				} else {
+					gameoverElement.style.display = "flex";
+					// window.location.href = "../ScoreBoard/scoreboard";
+				}
+			} catch (e) {
+				console.log(e);
+				const gameLevelCompleted = document.getElementById("gamelevel_div");
+				const gameoverElement = document.getElementById("gameover_div");
+				gameLevelCompleted.style.display = "flex";
+				gameoverElement.style.display = "flex";
+				// window.location.href = "../ScoreBoard/scoreboard";
+			}
+			//window.location.href = "../ScoreBoard/scoreboard";
+			// setTimeout(function () {
+			//   window.location.href = "../ScoreBoard/scoreboard";
+			// }, delayInMilliseconds);
+		}
+	}
+
+	LevelChange() {
+		if (Level > 0 && Stages > 0) {
+			const path = `${AssetPath}/brainyIsland/Assets/Images/bg${background}.png`;
+			changeBackgroundImage(path);
+			if (Level === 6) {
+				this.state.instructionLevel = Stages;
+			} else if (Level === 4) {
+				this.state.instructionLevel = Stages2only;
+			} else {
+				this.state.instructionLevel = selectfrom2;
+			}
+			this.state.songid = Level;
+			if (mathMode && this.mathQuestion) {
+				const el = document.getElementById("moveback");
+				if (el) {
+					el.style.visibility = "visible";
+					el.textContent = this.mathQuestion.text;
+				}
+			} else {
+				updateInstructionText(Level, this.state.instructionLevel);
+			}
+		}
+	}
+
+	increaseDifficulty() {
+		const {
+			oddNum,
+			dragon,
+			cacti,
+			shape,
+			coins,
+			hearts,
+			fireeffect,
+			Adv_island,
+			settings,
+			fire,
+			obstacals2,
+			alien,
+			bullets,
+			laser,
+			flag,
+			evenNum,
+		} = this.state;
+		const {
+			bgSpeed,
+			dragonSpawnRate,
+			cactiSpeed,
+			cactiSpawnRate,
+			Adv_islandLegsRate,
+			Adv_islandRunRateMax,
+			fireSpawnRate,
+			alienSpawnRate,
+			bulletsSpawnRate,
+		} = settings;
+		const { level } = this.state;
+		settings.bgSpeed =
+			backgroundspeed *
+			(1 + (Math.log2(combo) - 1) * CalibrationConstant.bgspeedIncrement);
+		for (const OddNumbers of oddNum) {
+			OddNumbers.speed = settings.cactiSpeed;
+		}
+		for (const EvenNumbers of evenNum) {
+			EvenNumbers.speed = settings.cactiSpeed;
+		}
+		for (const shapes of shape) {
+			shapes.speed = settings.cactiSpeed;
+		}
+		for (const Dragon of dragon) {
+			Dragon.speed = settings.cactiSpeed;
+		}
+
+		for (const cactus of cacti) {
+			cactus.speed = settings.cactiSpeed;
+		}
+
+		for (const Spacefire of fire) {
+			Spacefire.speed = settings.cactiSpeed;
+		}
+
+		for (const Alien of alien) {
+			Alien.speed = settings.bgSpeed;
+		}
+		for (const Bullets of bullets) {
+			Bullets.speed = settings.bgSpeed;
+		}
+
+		for (const Laser of laser) {
+			Laser.speed = settings.bgSpeed;
+		}
+
+		for (const coin of coins) {
+			coin.speed = settings.coinSpeed;
+		}
+
+		for (const heart of hearts) {
+			heart.speed = settings.cactiSpeed;
+		}
+		for (const fireEffect of fireeffect) {
+			fireEffect.speed = 1;
+		}
+		for (const Obstacals2 of obstacals2) {
+			Obstacals2.speed = settings.bgSpeed;
+		}
+
+		Adv_island.legsRate = settings.Adv_islandLegsRate;
+		Adv_island.Adv_islandRunRateMax = settings.Adv_islandRunRateMax;
+	}
+
+	updateScore() {
+		const { state } = this;
+
+		// if (this.frameCount % state.settings.scoreIncreaseRate === 0) {
+		const oldLevel = state.level;
+
+		// state.score.value += 1 * combo;
+		state.level = gamelevel;
+		// state.level = Math.floor(state.score.value / 100)
+		// no_of_obstacle_passed
+		//
+		if (oldcombo !== combo) {
+			playSound("level-up");
+			this.increaseDifficulty();
+			// this.life = 3;
+			//state.score.isBlinking = true
+			// }
+		}
+		oldcombo = combo;
+		sessionStorage.setItem(
+			"mainScore",
+			JSON.stringify({
+				gameName: sessionStorage.gameName,
+				value: this.state.score.value,
+			}),
+		);
+		// sessionStorage.setItem("BIscore", this.state.score.value);
+	}
+
+	drawMathMode() {
+		const { state } = this;
+		// Ensure non-math number arrays stay empty in math-only mode to avoid overlaps
+		state.evenNum = [];
+		state.oddNum = [];
+		if (this.mathQuestion && !this.mathQuestionShown) {
+			const el = document.getElementById("moveback");
+			if (el) {
+				el.style.visibility = "visible";
+				el.textContent = this.mathQuestion.text;
+			}
+			this.mathQuestionShown = true;
+		}
+		// No timer-based spawning. Numbers spawn only after a correct answer.
+
+		this.progressInstances_obs(state.mathNums, 2);
+		this.paintInstances(state.mathNums);
+
+		const target = state.mathNums[0];
+		if (target && !target.alreadyHit && isBasicHit(state.Adv_island, target)) {
+			target.alreadyHit = true;
+			const hit = target;
+			const hitValue = hit?.value || 0;
+			if (hitValue === this.mathQuestion.answer) {
+				this.state.score.value += 1;
+				playSound("level-up");
+				this.mathQuestion = createMathQuestion();
+				this.mathQuestionShown = false;
+				this.mathNoAnswerCount = 0;
+				// Spawn next number only after correct answer
+				this.spawnMathNumber();
+			} else {
+				this.state.score.value = Math.max(0, this.state.score.value - 1);
+				this.mathNoAnswerCount++;
+			}
+			state.mathNums.splice(0, 1);
+			this.updateScore();
+			this.drawScore();
+		}
+	}
+
+	spawnMathNumber() {
+		const { state } = this;
+		// Hard guard: never spawn if one is already active
+		if (state.mathNums.length > 0) return;
+		const newEvenNumbers = new EvenNumbers(this.spriteImageData);
+		newEvenNumbers.speed = state.settings.cactiSpeed;
+		newEvenNumbers.x = this.width;
+		newEvenNumbers.y = this.groundLevel - 350;
+		const forceAnswer = this.mathNoAnswerCount >= 3;
+		let value;
+		if (forceAnswer || randInteger(1, 100) <= 35) {
+			value = this.mathQuestion.answer;
+		} else {
+			value = randInteger(1, 20);
+			if (value === this.mathQuestion.answer) {
+				value = value === 20 ? 19 : value + 1;
+			}
+		}
+		newEvenNumbers.sprite = numberToSprite(value);
+		newEvenNumbers.value = value;
+		state.mathNums.push(newEvenNumbers);
+		console.log(`[MathSpawn] number=${value} (Adv_islandGame.js: spawnMathNumber)`);
+	}
+
+	drawFPS() {
+		this.paintText(`fps: ${Math.round(this.frameRate)}`, 0, 0, {
+			font: "PressStart2P",
+			size: "12px",
+			baseline: "top",
+			align: "left",
+			color: "#535353",
+		});
+	}
+	drawBackground() {
+		this.canvasCtx.clearRect(0, 0, this.width, this.height);
+		this.canvasCtx.fillStyle = gamecanvasBGColour[gamecanvasBGColourId];
+		// this.canvasCtx.drawImage(0, 0, this.width, this.height);
+		// this.canvas2Ctx.clearRect(0, 0, this.width, this.height);
+		// this.canvas2Ctx.drawImage( video,0, 0, this.width, this.height);
+	}
+	drawGround() {
+		const { state } = this;
+		const { bgSpeed } = state.settings;
+		const groundImgWidth = sprites.ground.w;
+		this.groundLevel = innerHeight * 0.82;
+		this.paintSpriteforground("ground", state.groundX, this.groundLevel);
+		state.groundX -= bgSpeed;
+
+		// append second image until first is fully translated
+		if (state.groundX <= -groundImgWidth + this.width) {
+			this.paintSpriteforground(
+				"ground",
+				state.groundX + groundImgWidth,
+				this.groundLevel,
+			);
+
+			if (state.groundX <= -groundImgWidth) {
+				state.groundX = -bgSpeed;
+			}
+		}
+	}
+
+	// LevelChange() {
+	//   if (this.state.Adv_island.hits([this.state.flag[0]])) {
+	//     const path = `../gamepage/assets/Bg${Levels}.png`;
+	//     changeBackgroundImage(path);
+	//     Levels += 1;
+	//     this.state.level = Levels;
+	//     flag = false;
+	//     sucessfulDuck = 0;
+	//     sucessfulJump = 0;
+
+	//   }
+	// }
+
+	drawfireEffect() {
+		const { fireeffect, laser, settings } = this.state;
+		const newfireeffect = new fireEffect();
+		newfireeffect.speed = 2;
+		newfireeffect.x = this.state.Adv_island.x + 30;
+		newfireeffect.y = this.state.Adv_island.y - 30;
+		fireeffect.push(newfireeffect);
+	}
+	drawAdv_island() {
+		const { Adv_island } = this.state;
+		Adv_island.nextFrame();
+		this.paintSprite(Adv_island.sprite, Adv_island.x, Adv_island.y);
+	}
+	drawItemProgress() {
+		const {
+			cacti,
+			shape,
+			oddNum,
+			evenNum,
+			dragon,
+			hearts,
+			fire,
+			flag,
+			fireeffect,
+			obstacals2,
+			alien,
+			bullets,
+			laser,
+			coins,
+		} = this.state;
+		this.progressInstances_obs(cacti, 1);
+		this.progressInstances_obs(fire, 1);
+		this.progressInstances_obs(oddNum, 2);
+		this.progressInstances_obs(evenNum, 2);
+		this.progressInstances_obs(alien, 1);
+		this.progressInstances_obs(dragon, 1);
+		this.progressInstances_obs(bullets, 1);
+		this.progressInstances_Laser(laser);
+		this.progressInstances_obs(obstacals2, 1);
+		this.progressInstances(coins);
+		this.progressInstances(shape);
+		this.progressInstances(hearts);
+		this.progressInstances(flag);
+		this.progressInstances(fireeffect);
+	}
+
+	drawItemPaint() {
+		const {
+			cacti,
+			shape,
+			oddNum,
+			evenNum,
+			dragon,
+			coins,
+			hearts,
+			flag,
+			fire,
+			fireeffect,
+			obstacals2,
+			alien,
+			bullets,
+			laser,
+		} = this.state;
+		this.paintInstances(cacti);
+		this.paintInstances(fire);
+		this.paintInstances(alien);
+		this.paintInstances(fireeffect);
+		this.paintInstances(bullets);
+		this.paintInstances(laser);
+		this.paintInstances(flag);
+		this.paintInstances(dragon);
+		this.paintInstancesForShape(shape);
+		this.paintInstancesForBird(oddNum);
+		this.paintInstances(evenNum);
+		this.paintInstances(coins);
+		this.paintInstances(hearts);
+	}
+
+	drawDragonNow() {
+		const { state } = this;
+		const { dragon, settings } = this.state;
+		const newDragon = new Dragon(this.spriteImageData);
+		newDragon.speed = settings.cactiSpeed;
+		newDragon.wingsRate = settings.dragonWingsRate;
+		newDragon.x = this.width;
+		newDragon.y = this.groundLevel - 165;
+		dragon.push(newDragon);
+	}
+	DrawSpacefireNow() {
+		const { state } = this;
+		const { fire, settings } = state;
+		const newSpacefire = new Spacefire(this.spriteImageData);
+		newSpacefire.speed = settings.cactiSpeed;
+		newSpacefire.x = this.width;
+		newSpacefire.y = this.groundLevel - 150;
+		fire.push(newSpacefire);
+	}
+
+	DrawSpacealienNow() {
+		// const AlienYpos=[180,299];
+		// const randomIndex = Math.floor(Math.random() * AlienYpos.length);
+		// const randomNumber = AlienYpos[randomIndex];
+		const { state } = this;
+		// //console.log("here cacti now")
+		const { alien, settings } = state;
+		const newSpacealien = new Alien(this.spriteImageData);
+		newSpacealien.speed = settings.bgSpeed;
+		newSpacealien.FramesPerrun = settings.framesPerrun;
+		newSpacealien.x = this.width;
+		newSpacealien.y = this.height * 0.87;
+		// if(randomNumber===180){
+		// newSpacealien.alienLaneCheck =1
+		// }
+		// else{
+		//   newSpacealien.alienLaneCheck=2;
+		// }
+		alien.push(newSpacealien);
+	}
+	drawCactiNow() {
+		const { state } = this;
+		const { cacti, settings } = state;
+		const newCacti = new Cactus(this.spriteImageData);
+		newCacti.speed = settings.cactiSpeed;
+		newCacti.x = this.width;
+		newCacti.y = this.groundLevel - 90;
+		cacti.push(newCacti);
+	}
+
+	drawBullets() {
+		const { state } = this;
+		const { bullets, settings, alien } = state;
+		const newbullets = new Bullets(this.spriteImageData);
+		newbullets.speed = settings.bgSpeed;
+		newbullets.x = alien[0].x - 5;
+		newbullets.y = alien[0].y + 10;
+		bullets.push(newbullets);
+	}
+
+	drawLaser() {
+		const { state } = this;
+		const { laser, settings } = state;
+		const newlaser = new Laser(this.spriteImageData);
+		newlaser.speed = settings.bgSpeed;
+		newlaser.laserLanecheck = 1;
+		newlaser.x = state.Adv_island.x + 60;
+		newlaser.y = state.Adv_island.y + 20;
+
+		laser.push(newlaser);
+	}
+
+	drawCoinsNow(ypos) {
+		const { state } = this;
+		const { coins, settings } = state;
+		const newCoin = new Coins(this.spriteImageData);
+		newCoin.speed = settings.coinSpeed;
+		newCoin.x = this.width;
+		// var CoinY = [this.groundLevel - 250, this.groundLevel - 285, this.groundLevel - 320];
+		newCoin.y = ypos;
+		// newCoin.y = ypos;
+		// console.log("added coin" + coins.length);
+		coins.push(newCoin);
+		coinspassed++;
+	}
+	drawShapeNow(number, color, VARIANTS) {
+		const { state } = this;
+		const { shape, settings, evenNum, oddNum } = state;
+		const newShape = new Shapes(this.spriteImageData);
+		newShape.speed = settings.cactiSpeed;
+		newShape.sprite = randItem(VARIANTS);
+		// "Star", "Square", "circle", "traingle", "Diamond"
+		if (number === 1) {
+			if (newShape.sprite === "Diamond") {
+				newShape.x = evenNum[0].x - 50;
+				newShape.y = evenNum[0].y - 60;
+			} else if (newShape.sprite === "Square") {
+				newShape.x = evenNum[0].x - 40;
+				newShape.y = evenNum[0].y - 50;
+			} else if (newShape.sprite === "circle") {
+				newShape.x = evenNum[0].x - 34;
+				newShape.y = evenNum[0].y - 50;
+			} else if (newShape.sprite === "traingle") {
+				newShape.x = evenNum[0].x - 60;
+				newShape.y = evenNum[0].y - 60;
+			} else if (newShape.sprite === "Star") {
+				newShape.x = evenNum[0].x - 60;
+				newShape.y = evenNum[0].y - 90;
+			}
+		} else if (number === 2) {
+			if (newShape.sprite === "Diamond") {
+				newShape.x = oddNum[0].x - 50;
+				newShape.y = oddNum[0].y - 60;
+			} else if (newShape.sprite === "Square") {
+				newShape.x = oddNum[0].x - 40;
+				newShape.y = oddNum[0].y - 50;
+			} else if (newShape.sprite === "circle") {
+				newShape.x = oddNum[0].x - 34;
+				newShape.y = oddNum[0].y - 50;
+			} else if (newShape.sprite === "traingle") {
+				newShape.x = oddNum[0].x - 60;
+				newShape.y = oddNum[0].y - 60;
+			} else if (newShape.sprite === "Star") {
+				newShape.x = oddNum[0].x - 60;
+				newShape.y = oddNum[0].y - 90;
+			}
+		}
+		newShape.color = color;
+		shape.push(newShape);
+	}
+	drawObstacals() {
+		if (mathMode) return;
+		const { state } = this;
+		const { oddNum, settings } = this.state;
+		const newBird = new OddNumbers(this.spriteImageData);
+		newBird.speed = settings.cactiSpeed;
+		newBird.wingsRate = settings.birdWingsRate;
+		newBird.x = this.width;
+		let VARIANTS = [];
+		if (Level === 1) {
+			VARIANTS = [
+				"WSNumber2",
+				"WSNumber3",
+				"WSNumber4",
+				"WSNumber5",
+				"WSNumber6",
+				"WSNumber7",
+				"WSNumber8",
+				"WSNumber9",
+				"WSNumber10",
+				"WSNumber11",
+				"WSNumber12",
+				"WSNumber13",
+				"WSNumber14",
+				"WSNumber15",
+				"WSNumber16",
+				"WSNumber17",
+				"WSNumber18",
+				"WSNumber19",
+				"WSNumber20",
+			];
+		} else if (Level === 2) {
+			if (selectfrom2 === 2) {
+				VARIANTS = [
+					"WSNumber2",
+					"WSNumber4",
+					"WSNumber6",
+					"WSNumber8",
+					"WSNumber10",
+					"WSNumber12",
+					"WSNumber14",
+					"WSNumber16",
+					"WSNumber18",
+					"WSNumber20",
+				];
+			}
+			if (selectfrom2 === 1) {
+				VARIANTS = [
+					"WSNumber1",
+					"WSNumber3",
+					"WSNumber5",
+					"WSNumber7",
+					"WSNumber9",
+					"WSNumber11",
+					"WSNumber13",
+					"WSNumber15",
+					"WSNumber17",
+					"WSNumber19",
+				];
+			}
+		} else if (Level === 3) {
+			VARIANTS = [
+				"WSNumber1",
+				"WSNumber2",
+				"WSNumber4",
+				"WSNumber5",
+				"WSNumber7",
+				"WSNumber8",
+				"WSNumber10",
+				"WSNumber11",
+				"WSNumber13",
+				"WSNumber14",
+				"WSNumber16",
+				"WSNumber17",
+				"WSNumber19",
+				"WSNumber20",
+			];
+		} else if (Level === 4) {
+			if (Stages2only === 1) {
+				VARIANTS = ["BlankNum"];
+			} else if (Stages2only === 2) {
+				VARIANTS = ["Square", "circle", "traingle", "Diamond"];
+			}
+		} else if (Level === 5) {
+			VARIANTS = ["BlankNum"];
+		} else if (Level === 6) {
+			VARIANTS = [
+				"WSNumber1",
+				"WSNumber2",
+				"WSNumber3",
+				"WSNumber4",
+				"WSNumber6",
+				"WSNumber7",
+				"WSNumber8",
+				"WSNumber9",
+				"WSNumber11",
+				"WSNumber12",
+				"WSNumber13",
+				"WSNumber14",
+				"WSNumber16",
+				"WSNumber17",
+				"WSNumber19",
+				"WSNumber18",
+			];
+		} else if (Level === 7) {
+			if (selectfrom2 === 2) {
+				VARIANTS = [
+					"WSNumber2",
+					"WSNumber4",
+					"WSNumber6",
+					"WSNumber8",
+					"WSNumber10",
+					"WSNumber12",
+					"WSNumber14",
+					"WSNumber16",
+					"WSNumber18",
+					"WSNumber20",
+				];
+			}
+			if (selectfrom2 === 1) {
+				VARIANTS = [
+					"WSNumber1",
+					"WSNumber3",
+					"WSNumber5",
+					"WSNumber7",
+					"WSNumber9",
+					"WSNumber11",
+					"WSNumber13",
+					"WSNumber15",
+					"WSNumber17",
+					"WSNumber19",
+				];
+			}
+		} else if (Level === 8) {
+			VARIANTS = [
+				"WSNumber2",
+				"WSNumber3",
+				"WSNumber4",
+				"WSNumber5",
+				"WSNumber6",
+				"WSNumber7",
+				"WSNumber8",
+				"WSNumber1",
+				"WSNumber10",
+				"WSNumber11",
+				"WSNumber12",
+				"WSNumber13",
+				"WSNumber14",
+				"WSNumber15",
+				"WSNumber16",
+				"WSNumber17",
+				"WSNumber18",
+				"WSNumber19",
+				"WSNumber20",
+			];
+		} else if (Level === 9) {
+			VARIANTS = [
+				"WSNumber2",
+				"WSNumber4",
+				"WSNumber6",
+				"WSNumber8",
+				"WSNumber10",
+				"WSNumber12",
+				"WSNumber14",
+				"WSNumber16",
+				"WSNumber18",
+				"WSNumber20",
+				"WSNumber1",
+				"WSNumber3",
+				"WSNumber5",
+				"WSNumber7",
+				"WSNumber9",
+				"WSNumber11",
+				"WSNumber13",
+				"WSNumber15",
+				"WSNumber17",
+				"WSNumber19",
+			];
+		} else if (Level === 10) {
+			if (selectfrom2 === 1) {
+				VARIANTS = [
+					"WSNumber1",
+					"WSNumber3",
+					"WSNumber5",
+					"WSNumber7",
+					"WSNumber9",
+					"WSNumber11",
+					"WSNumber13",
+					"WSNumber15",
+					"WSNumber17",
+					"WSNumber19",
+				];
+			} else if (selectfrom2 === 2) {
+				VARIANTS = [
+					"WSNumber2",
+					"WSNumber4",
+					"WSNumber6",
+					"WSNumber8",
+					"WSNumber10",
+					"WSNumber12",
+					"WSNumber14",
+					"WSNumber16",
+					"WSNumber18",
+					"WSNumber20",
+					"WSNumber1",
+					"WSNumber3",
+					"WSNumber5",
+					"WSNumber7",
+					"WSNumber9",
+					"WSNumber11",
+					"WSNumber13",
+					"WSNumber15",
+					"WSNumber17",
+					"WSNumber19",
+				];
+			}
+		}
+		newBird.sprite = randItem(VARIANTS);
+		// ensure oddNum are always at least 5px higher than a ducking Adv_island
+		const Heights = [
+			this.groundLevel - 350,
+			this.groundLevel - 370,
+			this.groundLevel - 400,
+		];
+		newBird.y = this.groundLevel - 350;
+		// console.log(newBird.y);
+		// birdheight=newBird.y;
+		oddNum.push(newBird);
+	}
+	drawCollectible() {
+		if (mathMode) return;
+		const { state } = this;
+		const { evenNum, settings } = state;
+		const newEvenNumbers = new EvenNumbers(this.spriteImageData);
+		newEvenNumbers.speed = settings.cactiSpeed;
+		newEvenNumbers.x = this.width;
+		let VARIANTS = [];
+		if (Level === 1) {
+			VARIANTS = ["WSNumber1"];
+		} else if (Level === 2) {
+			if (selectfrom2 === 2) {
+				VARIANTS = [
+					"WSNumber1",
+					"WSNumber3",
+					"WSNumber5",
+					"WSNumber7",
+					"WSNumber9",
+					"WSNumber11",
+					"WSNumber13",
+					"WSNumber15",
+					"WSNumber17",
+					"WSNumber19",
+				];
+			}
+			if (selectfrom2 === 1) {
+				VARIANTS = [
+					"WSNumber2",
+					"WSNumber4",
+					"WSNumber6",
+					"WSNumber8",
+					"WSNumber10",
+					"WSNumber12",
+					"WSNumber14",
+					"WSNumber16",
+					"WSNumber18",
+					"WSNumber20",
+				];
+			}
+		} else if (Level === 3) {
+			VARIANTS = [
+				"WSNumber3",
+				"WSNumber6",
+				"WSNumber9",
+				"WSNumber12",
+				"WSNumber15",
+				"WSNumber18",
+			];
+		} else if (Level === 4) {
+			if (Stages2only === 1) {
+				VARIANTS = ["BlankNum"];
+			} else if (Stages2only === 2) {
+				VARIANTS = ["Star"];
+			}
+		} else if (Level === 5) {
+			VARIANTS = ["BlankNum"];
+		} else if (Level === 6 && Stages > 0) {
+			VARIANTS = ["WSNumber5", "WSNumber10", "WSNumber15", "WSNumber20"];
+		} else if (Level === 7) {
+			if (selectfrom2 === 2) {
+				VARIANTS = [
+					"WSNumber1",
+					"WSNumber3",
+					"WSNumber5",
+					"WSNumber7",
+					"WSNumber9",
+					"WSNumber11",
+					"WSNumber13",
+					"WSNumber15",
+					"WSNumber17",
+					"WSNumber19",
+				];
+			}
+			if (selectfrom2 === 1) {
+				VARIANTS = [
+					"WSNumber2",
+					"WSNumber4",
+					"WSNumber6",
+					"WSNumber8",
+					"WSNumber10",
+					"WSNumber12",
+					"WSNumber14",
+					"WSNumber16",
+					"WSNumber18",
+					"WSNumber20",
+				];
+			}
+		} else if (Level === 8) {
+			VARIANTS = ["WSNumber9"];
+		} else if (Level === 9) {
+			VARIANTS = [
+				"WSNumber2",
+				"WSNumber4",
+				"WSNumber6",
+				"WSNumber8",
+				"WSNumber10",
+				"WSNumber12",
+				"WSNumber14",
+				"WSNumber16",
+				"WSNumber18",
+				"WSNumber20",
+				"WSNumber1",
+				"WSNumber3",
+				"WSNumber5",
+				"WSNumber7",
+				"WSNumber9",
+				"WSNumber11",
+				"WSNumber13",
+				"WSNumber15",
+				"WSNumber17",
+				"WSNumber19",
+			];
+		} else if (Level === 10) {
+			if (selectfrom2 === 1) {
+				VARIANTS = [
+					"WSNumber2",
+					"WSNumber4",
+					"WSNumber6",
+					"WSNumber8",
+					"WSNumber10",
+					"WSNumber12",
+					"WSNumber14",
+					"WSNumber16",
+					"WSNumber18",
+					"WSNumber20",
+				];
+			} else if (selectfrom2 === 2) {
+				VARIANTS = [
+					"WSNumber2",
+					"WSNumber4",
+					"WSNumber6",
+					"WSNumber8",
+					"WSNumber10",
+					"WSNumber12",
+					"WSNumber14",
+					"WSNumber16",
+					"WSNumber18",
+					"WSNumber20",
+					"WSNumber1",
+					"WSNumber3",
+					"WSNumber5",
+					"WSNumber7",
+					"WSNumber9",
+					"WSNumber11",
+					"WSNumber13",
+					"WSNumber15",
+					"WSNumber17",
+					"WSNumber19",
+				];
+			}
+		}
+		newEvenNumbers.sprite = randItem(VARIANTS);
+		const coinsY = [
+			this.groundLevel - 350,
+			this.groundLevel - 370,
+			this.groundLevel - 400,
+		];
+		newEvenNumbers.y = this.groundLevel - 350;
+		// console.log(newCoin.y);
+		evenNum.push(newEvenNumbers);
+		coinspassed++;
+	}
+
+	drawHeartsNow() {
+		const { state } = this;
+		const { hearts, settings } = state;
+		const newHearts = new Heart(this.spriteImageData);
+		newHearts.speed = settings.cactiSpeed;
+		newHearts.x = this.width;
+		const heartY = [
+			this.groundLevel - 250,
+			this.groundLevel - 285,
+			this.groundLevel - 210,
+		];
+		// var heartY =[this.height *.50,this.height *.65,this.height *.44]
+		newHearts.y = heartY;
+		// console.log("heartH " + newHearts.y);
+		hearts.push(newHearts);
+	}
+
+	drawScore() {
+		const { canvasCtx, state } = this;
+		const { isRunning, score, settings } = state;
+		const fontSize = 12;
+		let shouldDraw = true;
+		let drawValue = score.value;
+		if (isRunning && score.isBlinking) {
+			score.blinkFrames++;
+
+			if (score.blinkFrames % settings.scoreBlinkRate === 0) {
+				score.blinks++;
+			}
+
+			if (score.blinks > 7) {
+				score.blinkFrames = 0;
+				score.blinks = 0;
+				score.isBlinking = false;
+			} else {
+				if (score.blinks % 2 === 0) {
+					drawValue = Math.floor(drawValue / 100) * 100;
+				} else {
+					shouldDraw = false;
+				}
+			}
+		}
+
+		if (shouldDraw) {
+			// draw the background behind it in case this is called
+			// at a time where the background isn't re-drawn (i.e. in `EndGame()`)
+			document.getElementById("score").textContent = `${drawValue}`.padStart(
+				5,
+				"0",
+			);
+		}
+	}
+
+	/**
+	 * For each instance in the provided array, calculate the next
+	 * frame and remove any that are no longer visible
+	 * @param {Actor[]} instances
+	 */
+
+	progressInstances_obs(instances, id) {
+		for (let i = instances.length - 1; i >= 0; i--) {
+			const instance = instances[i];
+			instance.nextFrame();
+			if (instance.rightX <= 0) {
+				// remove if off screen
+				instances.splice(i, 1);
+				id === 1 ? (sucessful_cactus = true) : (sucessful_bird = true);
+			}
+		}
+	}
+
+	progressInstances_Laser(instances) {
+		for (let i = instances.length - 1; i >= 0; i--) {
+			const instance = instances[i];
+
+			instance.nextFrame();
+			if (instance.rightX >= window.innerWidth) {
+				// remove if off screen
+				instances.splice(i, 1);
+			}
+		}
+	}
+	// progressInstances(instances) {
+	//   for (let i = instances.length - 1; i >= 0; i--) {
+	//     const instance = instances[i];
+
+	//     instance.nextFrame();
+	//     if (instance.rightX <= 0) {
+	//       // remove if off screen
+	//       instances.splice(i, 1);
+	//     }
+	//     if (state.Adv_island.hits([instance])){
+	//       playSound("level-up");
+	//       instance.splice(0, 1);
+	//       this.state.score.value += 100;
+	//       coinstaken++
+	//       // this.life>2 ? this.life=3:this.life++
+	//       // updateBattery(this.life + 1);
+	//       // this.state.score.value += 100;
+	//     }
+	//   }
+	// }
+	progressInstances(instances) {
+		for (let i = instances.length - 1; i >= 0; i--) {
+			const instance = instances[i];
+
+			instance.nextFrame();
+			if (instance.rightX <= 0) {
+				// remove if off screen
+				instances.splice(i, 1);
+			}
+		}
+	}
+
+	/**
+	 * @param {Actor[]} instances
+	 */
+	paintInstances(instances) {
+		for (const instance of instances) {
+			this.paintSprite(instance.sprite, instance.x, instance.y);
+		}
+	}
+
+	paintInstancesForBird(instances) {
+		for (const instance of instances) {
+			// Check if the instance is a bird and hit by Adv_island
+			if (
+				(instance instanceof OddNumbers && instance.colorOverlay) ||
+				(instance instanceof Shapes && instance.colorOverlay)
+			) {
+				this.paintSpriteForBird(
+					instance.sprite,
+					instance.x,
+					instance.y,
+					true,
+					instance.color,
+				); // OddNumbers hit by Adv_island (red color overlay)
+			} else {
+				this.paintSpriteForBird(instance.sprite, instance.x, instance.y); // Other instances (no color overlay)
+			}
+		}
+	}
+
+	paintInstancesForShape(instances) {
+		for (const instance of instances) {
+			// Check if the instance is a bird and hit by Adv_island
+			if (instance instanceof Shapes && instance.colorOverlay) {
+				this.paintSpriteForShape(
+					instance.sprite,
+					instance.x,
+					instance.y,
+					true,
+					instance.color,
+				); // OddNumbers hit by Adv_island (red color overlay)
+			} else {
+				this.paintSpriteForShape(instance.sprite, instance.x, instance.y); // Other instances (no color overlay)
+			}
+		}
+	}
+
+	paintSpriteForShape(spriteName, dx, dy, fillWithRed, color) {
+		const { h, w, x, y } = sprites[spriteName];
+		this.canvasCtx.save();
+		// Create an off-screen canvas for the circular image
+		const tempCanvas = document.createElement("canvas");
+		const tempCtx = tempCanvas.getContext("2d");
+		tempCanvas.width = w;
+		tempCanvas.height = h;
+		// Draw the bird image on the off-screen canvas
+		tempCtx.drawImage(this.spriteImage, x, y, w, h, 0, 0, w / 2, h / 2);
+		// Apply the red color fill if required
+		if (fillWithRed) {
+			const imageData = tempCtx.getImageData(0, 0, w, h);
+			const data = imageData.data;
+			const alphaThreshold = 100; // Adjust this threshold as needed
+			const redColor = color; // Red color with full opacity (RGBA format)
+
+			for (let i = 0; i < data.length; i += 4) {
+				const alpha = data[i + 3];
+				if (alpha > alphaThreshold) {
+					// Fill the pixel with red color
+					data[i] = redColor[0]; // Red component
+					data[i + 1] = redColor[1]; // Green component
+					data[i + 2] = redColor[2]; // Blue component
+					data[i + 3] = redColor[3]; // Alpha component
+				}
+			}
+
+			// Put the modified image data back onto the off-screen canvas
+			tempCtx.putImageData(imageData, 0, 0);
+		}
+		// Draw the modified circular image on the main canvas
+		this.canvasCtx.drawImage(tempCanvas, dx, dy, w, h);
+		this.canvasCtx.restore();
+	}
+
+	paintSpriteForBird(spriteName, dx, dy, fillWithRed, color) {
+		const { h, w, x, y } = sprites[spriteName];
+		this.canvasCtx.save();
+
+		// Create an off-screen canvas for the circular image
+		const tempCanvas = document.createElement("canvas");
+		const tempCtx = tempCanvas.getContext("2d");
+		tempCanvas.width = w;
+		tempCanvas.height = h;
+
+		// Draw the bird image on the off-screen canvas
+		tempCtx.drawImage(this.spriteImage, x, y, w, h, 0, 0, w / 2, h / 2);
+
+		// Apply the red color fill if required
+		if (fillWithRed) {
+			const imageData = tempCtx.getImageData(0, 0, w, h);
+			const data = imageData.data;
+			const alphaThreshold = 100; // Adjust this threshold as needed
+			const redColor = color; // Red color with full opacity (RGBA format)
+
+			for (let i = 0; i < data.length; i += 4) {
+				const alpha = data[i + 3];
+				if (alpha > alphaThreshold) {
+					// Fill the pixel with red color
+					data[i] = redColor[0]; // Red component
+					data[i + 1] = redColor[1]; // Green component
+					data[i + 2] = redColor[2]; // Blue component
+					data[i + 3] = redColor[3]; // Alpha component
+				}
+			}
+
+			// Put the modified image data back onto the off-screen canvas
+			tempCtx.putImageData(imageData, 0, 0);
+		}
+
+		// Draw the modified circular image on the main canvas
+		this.canvasCtx.drawImage(tempCanvas, dx, dy, w, h);
+
+		this.canvasCtx.restore();
+	}
+
+	paintSprite(spriteName, dx, dy) {
+		const { h, w, x, y } = sprites[spriteName];
+		this.canvasCtx.drawImage(
+			this.spriteImage,
+			x,
+			y,
+			w,
+			h,
+			dx,
+			dy,
+			w / 2,
+			h / 2,
+		);
+		// this.canvas.style.zIndex = '1';
+	}
+	paintSpriteforground(spriteName, dx, dy) {
+		const { h, w, x, y } = sprites[spriteName];
+		this.canvasCtx.drawImage(
+			this.spriteImage,
+			x,
+			y,
+			w,
+			h,
+			dx,
+			dy,
+			w + window.innerWidth,
+			window.innerWidth / 7.79,
+		);
+	}
+
+	paintText(text, x, y, opts) {
+		const { font = "serif", size = "12px" } = opts;
+		const { canvasCtx } = this;
+
+		canvasCtx.font = `${size} ${font}`;
+		if (opts.align) canvasCtx.textAlign = opts.align;
+		if (opts.baseline) canvasCtx.textBaseline = opts.baseline;
+		if (opts.color) canvasCtx.fillStyle = opts.color;
+		canvasCtx.fillText(text, x, y);
+	}
+}
+
+function updateBattery(n) {
+	// console.log(n);
+	for (let i = 0; i <= 4; i++) {
+		lifeBar.children[i].classList.add("empty");
+	}
+	if (n > -1 && n < 6) {
+		for (let i = 0; i <= n; i++) {
+			lifeBar.children[i].classList.remove("empty");
+		}
+	}
+}
+
+function update_combo_and_level(n, no_of_obstacle_pass) {
+	let combo = 1;
+	for (let i = 0; i < combo_arr.length; i++) {
+		if (n + 1 > combo_arr[i]) {
+			combo = combo_arr[i];
+		}
+	}
+	// combo_element.textContent = combo == 1 ? "" : combo + "X";
+	combo_element.textContent = `+${combo}x`;
+	combo_element.style.visibility = "visible";
+	setTimeout(() => {
+		combo_element.style.visibility = "hidden";
+	}, 3000);
+	if (no_of_obstacle_passed % 5 === 0) {
+		gamelevel++;
+	}
+
+	return combo;
+}
+function ini_comboarray(len) {
+	const combo_arr = [];
+	for (let i = 0; i < len; i++) {
+		combo_arr[i] = 2 ** i;
+	}
+	return combo_arr;
+}
+
+function getobstacle(len, obstacle) {
+	function push(fromArray, toArray) {
+		for (let i = 0, len = fromArray.length; i < len; i++) {
+			toArray.push(fromArray[i]);
+		}
+		return toArray;
+	}
+	const zeros = new Array(len).fill(0);
+	const fin = [];
+	for (let i = 0; i < obstacle.length; i++) {
+		push(zeros, fin);
+		fin.push(obstacle[i]);
+	}
+
+	return fin;
+}
+
+function insertCoinAndHeart(no_of_heart, no_of_coin, obstaclesArray) {
+	let pos = -1;
+	let chnumber = 0;
+	const no_of_coin_heart = no_of_coin + no_of_heart;
+	const coin_heart_array = randomUniqueNum(
+		no_of_coin_heart * 3,
+		no_of_coin_heart,
+	);
+	const heart_array = coin_heart_array.slice(0, 5);
+	const coin_array = coin_heart_array.slice(5, no_of_coin_heart);
+	for (let i = 1; i < obstaclesArray.length; i++) {
+		if (obstaclesArray[i] === 1 || obstaclesArray[i] === 2) {
+			chnumber++;
+			obstaclesArray[i] === 2 ? (pos = 1) : (pos = -4);
+
+			// insert heart
+			if (heart_array.includes(chnumber)) {
+				obstaclesArray[i + pos] = 5;
+			}
+			// insert coin
+			if (coin_array.includes(chnumber)) {
+				obstaclesArray[i + pos] = 4;
+			}
+		}
+	}
+	return obstaclesArray;
+}
+
+function randomUniqueNum(range, outputCount) {
+	const arr = [];
+	for (let i = 1; i <= range; i++) {
+		arr.push(i);
+	}
+
+	const result = [];
+
+	for (let i = 1; i <= outputCount; i++) {
+		const random = Math.floor(Math.random() * (range - i));
+		result.push(arr[random]);
+		arr[random] = arr[range - i];
+	}
+
+	return result;
+}
+
+// function findnoofelementspresent(programmedObstacle, count, query) {
+//   var coinspassed = 0;
+//   for (let i = 0; i < count; i++) {
+//     if (programmedObstacle[i] == query) {
+//       coinspassed++;
+//     }
+//   }
+//   return coinspassed;
+// }
+
+function formatresult(a) {
+	a = Number.isNaN(a) ? 0 : a;
+	a = Math.round(a);
+	a = a > 10 ? 10 : a;
+	a = a < 0 ? 0 : a;
+	return a;
+}
+
+// function triangleheight() {
+//   var mul = 18;
+//   var height = [];
+//   var ypos = 0;
+//   var len = 11;
+
+//   for (let i = 0; i < len; i++) {
+//     if (i == Math.ceil(len / 2)) {
+//       mul = -mul;
+//     }
+
+//     ypos = ypos - mul;
+//     height[i] = ypos;
+//   }
+
+//   return height;
+// }
+
+function getHollowSquareHeight() {
+	const mul = 10;
+	const height = [];
+	const ypos = 0;
+	const len = 30;
+
+	for (let i = 0; i < len; i += 6) {
+		height[i] = ypos;
+	}
+
+	return height;
+}
+
+// function upperHalfCircleHeight() {
+//   var mul = 15;
+//   var height = [];
+//   var len = 12;
+//   var radius = len / 2;
+//   var step = radius / Math.ceil(len / 2);
+
+//   for (let i = 0; i < len; i++) {
+//     let x = i - radius;
+//     let y = Math.sqrt(radius * radius - x * x);
+//     let ypos = Math.round(-y * mul);
+//     height[i] = ypos;
+
+//     if (i >= Math.ceil(len / 2)) {
+//       mul -= step;
+//     }
+//   }
+
+//   return height;
+// }
+
+// function signWave() {
+//   var mul = 10;
+//   var height = [];
+//   var len = 8;
+//   var radius = len / 2;
+//   var step = radius / Math.ceil(len / 2);
+
+//   for (let i = 0; i < len; i++) {
+//     let x = i - radius;
+//     let y = Math.sqrt(radius * radius - x * x);
+//     let ypos = Math.round(-y * mul);
+//     height[i] = ypos;
+
+//     if (i >= Math.ceil(len / 2)) {
+//       mul -= step;
+//     }
+//   }
+
+//   // Concatenate a reversed and negated version of the upper half circle to form the lower half circle
+//   let lowerHalf = height.slice(1, len).reverse().map(h => -h);
+//   return height.concat(lowerHalf);
+// }
+
+function findAllConsecutiveZeros(arr, numConsecutive) {
+	function removeConsecutiveNumbers(arr) {
+		for (let i = 0; i < arr.length; i++) {
+			if (arr[i + 1] - arr[i] === 1) {
+				arr.splice(i, 1);
+				i--; // adjust index after removing element
+			}
+		}
+
+		return arr;
+	}
+	const result = [];
+	for (let i = 0; i <= arr.length - numConsecutive; i++) {
+		if (arr.slice(i, i + numConsecutive).every((val) => val === 0)) {
+			result.push(i);
+		}
+	}
+	return removeConsecutiveNumbers(result);
+}
+
+// function laserhit(laser, obstacals) {
+//   try {
+//     if (laser.rightX >= obstacals.x) {
+//       // console.log(window.innerWidth);
+//       // console.log(laser.rightX);
+//       // console.log(obstacals.x);
+//       return true;
+//     }
+//   } catch (error) {
+//   }
+//   return false;
+// }
+
+function laserhit(laser, obstacles) {
+	try {
+		if (!obstacles) {
+			return false;
+		}
+
+		if (laser.x >= obstacles.rightX || obstacles.x >= laser.rightX) {
+			return false;
+		}
+
+		if (laser.y >= obstacles.bottomY || obstacles.y >= laser.bottomY) {
+			return false;
+		}
+
+		if (laser.alphaMap && obstacles.alphaMap) {
+			const startY = Math.round(Math.max(laser.y, obstacles.y));
+			const endY = Math.round(Math.min(laser.bottomY, obstacles.bottomY));
+			const startX = Math.round(Math.max(laser.x, obstacles.x));
+			const endX = Math.round(Math.min(laser.rightX, obstacles.rightX));
+			const laserY = Math.round(laser.y);
+			const obstaclesY = Math.round(obstacles.y);
+			const laserX = Math.round(laser.x);
+			const obstaclesX = Math.round(obstacles.x);
+
+			for (let y = startY; y < endY; y++) {
+				for (let x = startX; x < endX; x++) {
+					if (laser.alphaMap[y - laserY][x - laserX] === 0) {
+						continue;
+					}
+					if (obstacles.alphaMap[y - obstaclesY][x - obstaclesX] === 0) {
+						continue;
+					}
+
+					return true;
+				}
+			}
+
+			return false;
+		}
+
+		return true;
+	} catch (error) {
+		// Handle any potential errors here
+	}
+
+	return false;
+}
+
+function applyBoost(state, CalibrationConstant) {
+	Boost = true;
+
+	state.settings.bgSpeed = 40;
+	state.settings.cactiSpeed = 40;
+	state.settings.NumSpeed = 40;
+	state.Adv_island.RunRateMax = 3 / 9;
+
+	setTimeout(() => {
+		Boost = false;
+		state.Adv_island.RunRateMax = CalibrationConstant.kAdv_islandRunRateMax;
+		state.settings.bgSpeed = CalibrationConstant.kbgSpeed;
+		state.settings.cactiSpeed = CalibrationConstant.kcactiSpeed;
+		state.settings.NumSpeed = CalibrationConstant.kbirdSpeed;
+	}, 10000);
+}
+
+function changeBackgroundImage(imageURL) {
+	const element = document.querySelector(".backgroundimage");
+	element.style.backgroundImage = `url(${imageURL})`;
+}
+function generateRandomNumber(max) {
+	const randomNumber = Math.floor(Math.random() * max) + 1; // Change the range as needed
+	// console.log("Random Number:", randomNumber);
+	return randomNumber;
+}
+
+function getRandomColorRGBA(colors, excludedColor, excludeApply) {
+	let colorKeys;
+	if (excludeApply) {
+		colorKeys = Object.keys(colors).filter((key) => key !== excludedColor);
+	} else {
+		colorKeys = Object.keys(colors);
+	}
+	const randomIndex = Math.floor(Math.random() * colorKeys.length);
+	return colors[colorKeys[randomIndex]];
+}
+
+// function drawShapesFun(level, stages, selectfrom2) {
+//   const levelConfig = {
+//     4: { 1: { shapes: ["circle"], color: colors.green } },
+//     5: { shapes: ["Star", "Square", "circle", "traingle", "Diamond"] },
+//     6: {
+//       1: { shapes: ["Star"], color: colors.pink },
+//       2: { shapes: ["square"], color: colors.green },
+//       3: { shapes: ["traingle"], color: colors.blue },
+//       4: { shapes: ["Diamond"], color: colors.red },
+//     },
+//     7: { shapes: ["Star"], color: randomColorRGBA },
+//     8: { shapes: ["Star"], color: randomColorRGBA },
+//     9: { shapes: ["Square"], color: colors.green },
+//     10: {
+//       1: { shapes: ["Star", "Square", "circle", "traingle", "Diamond"], color: randomColorRGBA },
+//       2: { shapes: ["traingle"], color: randomColorRGBA },
+//     },
+//   };
+
+//   const config = levelConfig[level] && levelConfig[level][stages];
+//   if (config) {
+//     const { shapes, color } = config;
+//     this.drawShapeNow(1, color, shapes);
+//     state.shape[0].ChangeColor();
+//   }
+// }
+
+// Example usage:
+// drawShapes(4, 1, 1); // Call this with the appropriate Level, Stages, and selectFrom2 values
+function updateLife(n) {
+	const lifeBar = document.getElementById("Life-bar__filled");
+	const lifes = 5;
+	const progressPercent = (n / lifes) * 100;
+	lifeBar.style.width = `${progressPercent}%`;
+}
+function checkIncrement() {
+	// no_of_time_piranaHitted += 1;
+	tempVariableForFocusCalMaxVal += 1;
+	if (FocusCheckVariable === FocusCheckVariablepreviousValue) {
+		tempVariableForFocusCal += 1;
+	} else {
+		tempVariableForFocusCal += 0;
+	}
+	FocusCheckVariablepreviousValue = FocusCheckVariable;
+	// console.log(`max: ${tempVariableForFocusCalMaxVal}, tempVariable: ${tempVariableForFocusCal}`);
+}
